@@ -1,0 +1,333 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BarChart3,
+  Download,
+  Calendar,
+  DollarSign,
+  TrendingUp,
+  Package,
+  FileSpreadsheet,
+  FileText
+} from 'lucide-react';
+import { Card } from '../components/common/Card';
+import { Button } from '../components/common/Button';
+import { Badge } from '../components/common/Badge';
+import { api } from '../services/api';
+
+export const ReportsPage: React.FC = () => {
+  const [reportType, setReportType] = useState<'sales' | 'inventory' | 'profit'>('sales');
+  const [dateRange, setDateRange] = useState<'today' | '7days' | '30days' | 'all'>('30days');
+  const [reportData, setReportData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const getDateFilterParams = () => {
+    if (dateRange === 'all') return {};
+
+    const now = new Date();
+    const start = new Date();
+
+    if (dateRange === 'today') {
+      start.setHours(0, 0, 0, 0);
+    } else if (dateRange === '7days') {
+      start.setDate(now.getDate() - 7);
+    } else if (dateRange === '30days') {
+      start.setDate(now.getDate() - 30);
+    }
+
+    return {
+      startDate: start.toISOString().replace('T', ' ').substring(0, 19),
+      endDate: now.toISOString().replace('T', ' ').substring(0, 19)
+    };
+  };
+
+  const fetchReport = async () => {
+    try {
+      setLoading(true);
+      const params = getDateFilterParams();
+
+      if (reportType === 'sales') {
+        const res = await api.reports.getSales(params.startDate, params.endDate);
+        if (res.success) setReportData(res);
+      } else if (reportType === 'inventory') {
+        const res = await api.reports.getInventory();
+        if (res.success) setReportData(res);
+      } else if (reportType === 'profit') {
+        const res = await api.reports.getProfit(params.startDate, params.endDate);
+        if (res.success) setReportData(res);
+      }
+    } catch (err) {
+      console.error('Error fetching report:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReport();
+  }, [reportType, dateRange]);
+
+  const handleExportCsv = () => {
+    const params = getDateFilterParams();
+    const url = api.reports.getExportCsvUrl(reportType, params.startDate, params.endDate);
+    window.open(url, '_blank');
+  };
+
+  return (
+    <div className="space-y-6 pb-12 select-none">
+      {/* Action Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Report Selector Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+          <button
+            onClick={() => setReportType('sales')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              reportType === 'sales'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60'
+            }`}
+          >
+            Sales Report
+          </button>
+          <button
+            onClick={() => setReportType('inventory')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              reportType === 'inventory'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60'
+            }`}
+          >
+            Inventory Valuation
+          </button>
+          <button
+            onClick={() => setReportType('profit')}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+              reportType === 'profit'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60'
+            }`}
+          >
+            Profitability Margins
+          </button>
+        </div>
+
+        {/* Date Filter & Export Button */}
+        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          {reportType !== 'inventory' && (
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value as any)}
+              className="bg-slate-800 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+            >
+              <option value="today">Today</option>
+              <option value="7days">Last 7 Days</option>
+              <option value="30days">Last 30 Days</option>
+              <option value="all">All Historical Time</option>
+            </select>
+          )}
+
+          <Button
+            onClick={handleExportCsv}
+            variant="outline"
+            className="flex items-center gap-1.5 text-xs py-2"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>Export CSV</span>
+          </Button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="py-24 text-center text-slate-400 text-sm">
+          <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+          Aggregating financial data...
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Summary KPIs */}
+          {reportType === 'sales' && reportData?.summary && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Total Gross Sales</span>
+                <h3 className="text-xl font-bold text-white mt-1">₹{reportData.summary.totalSales.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">{reportData.summary.ordersCount} total orders</p>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Gross Profit</span>
+                <h3 className="text-xl font-bold text-emerald-400 mt-1">₹{reportData.summary.totalProfit.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Total revenue minus COGS</p>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">GST Collected</span>
+                <h3 className="text-xl font-bold text-blue-400 mt-1">₹{reportData.summary.totalTax.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Government tax balance</p>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Promotions Given</span>
+                <h3 className="text-xl font-bold text-amber-400 mt-1">₹{reportData.summary.totalDiscount.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Discounts granted</p>
+              </Card>
+            </div>
+          )}
+
+          {reportType === 'inventory' && reportData?.summary && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Cost Valuation</span>
+                <h3 className="text-xl font-bold text-white mt-1">₹{reportData.summary.totalCostValue.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Total capital in stock</p>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Retail Retail Valuation</span>
+                <h3 className="text-xl font-bold text-emerald-400 mt-1">₹{reportData.summary.totalRetailValue.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Projected revenue if sold</p>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Potential Gross Profit</span>
+                <h3 className="text-xl font-bold text-blue-400 mt-1">₹{reportData.summary.potentialProfit.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Unrealized retail profit</p>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Active SKUs</span>
+                <h3 className="text-xl font-bold text-purple-400 mt-1">{reportData.summary.totalSKUs}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">{reportData.summary.totalUnits} total physical items</p>
+              </Card>
+            </div>
+          )}
+
+          {reportType === 'profit' && reportData?.summary && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Total Revenue</span>
+                <h3 className="text-xl font-bold text-white mt-1">₹{reportData.summary.totalRevenue.toLocaleString()}</h3>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Cost of Goods (COGS)</span>
+                <h3 className="text-xl font-bold text-slate-300 mt-1">₹{reportData.summary.totalCOGS.toLocaleString()}</h3>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Net Gross Profit</span>
+                <h3 className="text-xl font-bold text-emerald-400 mt-1">₹{reportData.summary.totalGrossProfit.toLocaleString()}</h3>
+              </Card>
+              <Card>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Overall Margin %</span>
+                <h3 className="text-xl font-bold text-purple-400 mt-1">{reportData.summary.overallMarginPercent}%</h3>
+              </Card>
+            </div>
+          )}
+
+          {/* Detailed Data Table */}
+          <Card>
+            <div className="overflow-x-auto">
+              {reportType === 'sales' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <th className="pb-3 font-semibold">Invoice #</th>
+                      <th className="pb-3 font-semibold">Date & Time</th>
+                      <th className="pb-3 font-semibold">Customer</th>
+                      <th className="pb-3 font-semibold">Payment</th>
+                      <th className="pb-3 font-semibold text-right">Subtotal</th>
+                      <th className="pb-3 font-semibold text-right">GST</th>
+                      <th className="pb-3 font-semibold text-right">Total</th>
+                      <th className="pb-3 font-semibold text-right">Profit</th>
+                      <th className="pb-3 font-semibold text-center">PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {reportData?.rows?.map((row: any) => (
+                      <tr key={row.id} className="hover:bg-slate-800/40">
+                        <td className="py-3 font-mono text-emerald-400">{row.invoice_number}</td>
+                        <td className="py-3 text-slate-400 whitespace-nowrap">{new Date(row.created_at).toLocaleString()}</td>
+                        <td className="py-3 text-slate-200">{row.customer_name}</td>
+                        <td className="py-3 uppercase font-semibold text-slate-400 text-[10px]">{row.payment_method}</td>
+                        <td className="py-3 text-right text-slate-300">₹{row.subtotal.toFixed(2)}</td>
+                        <td className="py-3 text-right text-slate-400">₹{row.tax_amount.toFixed(2)}</td>
+                        <td className="py-3 text-right font-bold text-white">₹{row.total_amount.toFixed(2)}</td>
+                        <td className="py-3 text-right font-semibold text-emerald-400">₹{(row.gross_profit || 0).toFixed(2)}</td>
+                        <td className="py-3 text-center">
+                          <button
+                            onClick={() => api.sales.downloadInvoicePdf(row.id, row.invoice_number)}
+                            className="p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors inline-flex items-center gap-1"
+                            title={`Download PDF invoice for ${row.invoice_number}`}
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              {reportType === 'inventory' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <th className="pb-3 font-semibold">SKU</th>
+                      <th className="pb-3 font-semibold">Product Name</th>
+                      <th className="pb-3 font-semibold">Category</th>
+                      <th className="pb-3 font-semibold text-right">Stock</th>
+                      <th className="pb-3 font-semibold text-right">Cost Price</th>
+                      <th className="pb-3 font-semibold text-right">Selling Price</th>
+                      <th className="pb-3 font-semibold text-right">Cost Value</th>
+                      <th className="pb-3 font-semibold text-right">Retail Value</th>
+                      <th className="pb-3 font-semibold text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {reportData?.rows?.map((row: any) => (
+                      <tr key={row.id} className="hover:bg-slate-800/40">
+                        <td className="py-3 font-mono text-slate-400">{row.sku}</td>
+                        <td className="py-3 font-medium text-slate-200 max-w-[200px] truncate">{row.name}</td>
+                        <td className="py-3 text-slate-400">{row.category}</td>
+                        <td className="py-3 text-right font-bold text-slate-100">{row.stock} {row.unit}</td>
+                        <td className="py-3 text-right text-slate-400">₹{row.cost_price.toFixed(2)}</td>
+                        <td className="py-3 text-right text-slate-200">₹{row.selling_price.toFixed(2)}</td>
+                        <td className="py-3 text-right text-slate-300">₹{row.total_cost_value.toFixed(2)}</td>
+                        <td className="py-3 text-right font-bold text-emerald-400">₹{row.total_retail_value.toFixed(2)}</td>
+                        <td className="py-3 text-center">
+                          <Badge variant={row.stock_status === 'HEALTHY' ? 'emerald' : row.stock_status === 'LOW_STOCK' ? 'amber' : 'rose'} size="sm">
+                            {row.stock_status}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              {reportType === 'profit' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                      <th className="pb-3 font-semibold">Product Name</th>
+                      <th className="pb-3 font-semibold">Category</th>
+                      <th className="pb-3 font-semibold text-right">Units Sold</th>
+                      <th className="pb-3 font-semibold text-right">Revenue</th>
+                      <th className="pb-3 font-semibold text-right">COGS</th>
+                      <th className="pb-3 font-semibold text-right">Gross Profit</th>
+                      <th className="pb-3 font-semibold text-right">Margin %</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {reportData?.rows?.map((row: any) => (
+                      <tr key={row.product_id} className="hover:bg-slate-800/40">
+                        <td className="py-3 font-medium text-slate-200 max-w-[220px] truncate">{row.product_name}</td>
+                        <td className="py-3 text-slate-400">{row.category}</td>
+                        <td className="py-3 text-right font-semibold text-slate-300">{row.units_sold}</td>
+                        <td className="py-3 text-right font-semibold text-slate-100">₹{row.total_revenue.toFixed(2)}</td>
+                        <td className="py-3 text-right text-slate-400">₹{row.total_cogs.toFixed(2)}</td>
+                        <td className="py-3 text-right font-bold text-emerald-400">₹{row.gross_profit.toFixed(2)}</td>
+                        <td className="py-3 text-right font-bold text-purple-400">{row.margin_percent}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,19 @@
+{
+  "name": "retailiq-electron",
+  "version": "1.0.0",
+  "description": "RetailIQ Desktop Shell",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc && electron .",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "electron": "^29.3.1",
+    "electron-builder": "^24.13.3",
+    "typescript": "^5.4.5"
+  }
+}

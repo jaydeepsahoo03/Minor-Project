@@ -1,0 +1,36 @@
+{
+  "appId": "com.retailiq.desktop",
+  "productName": "RetailIQ",
+  "copyright": "Copyright © 2026 RetailIQ",
+  "directories": {
+    "output": "../dist-electron",
+    "buildResources": "assets"
+  },
+  "files": [
+    "dist/**/*",
+    "../frontend/dist/**/*",
+    "../backend/dist/**/*",
+    "../backend/node_modules/**/*",
+    "../database/schema.sql"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "artifactName": "${productName}-Setup-${version}.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "RetailIQ"
+  }
+}

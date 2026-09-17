@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+*.db
+*.sqlite
+.env
+.DS_Store
+retailiq.db
+backend/dist/
+frontend/dist/
+electron/dist/
