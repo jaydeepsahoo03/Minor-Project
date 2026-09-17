@@ -7,7 +7,12 @@ import {
   ForecastItem,
   DeadStockItem,
   ReorderRecommendation,
-  RetailHealthScoreResult
+  RetailHealthScoreResult,
+  FastMovingItem,
+  SlowMovingItem,
+  DashboardAnalytics,
+  IntelligenceChartsData,
+  DeadStockDiscountResult
 } from '../types';
 
 const BASE_URL = '/api';
@@ -170,7 +175,22 @@ export const api = {
   },
 
   dashboard: {
-    getStats: () => request<{ success: boolean; stats: DashboardStats }>('/dashboard/stats')
+    getStats: () => request<{ success: boolean; stats: DashboardStats }>('/dashboard/stats'),
+    getFastMoving: (params?: { limit?: number; category?: string; dateRange?: string }) => {
+      const query = new URLSearchParams();
+      if (params?.limit) query.append('limit', params.limit.toString());
+      if (params?.category) query.append('category', params.category);
+      if (params?.dateRange) query.append('dateRange', params.dateRange);
+      return request<{ success: boolean; count: number; products: FastMovingItem[] }>(`/dashboard/fast-moving?${query.toString()}`);
+    },
+    getSlowMoving: (params?: { limit?: number; category?: string; dateRange?: string }) => {
+      const query = new URLSearchParams();
+      if (params?.limit) query.append('limit', params.limit.toString());
+      if (params?.category) query.append('category', params.category);
+      if (params?.dateRange) query.append('dateRange', params.dateRange);
+      return request<{ success: boolean; count: number; products: SlowMovingItem[] }>(`/dashboard/slow-moving?${query.toString()}`);
+    },
+    getAnalytics: () => request<{ success: boolean; analytics: DashboardAnalytics }>('/dashboard/analytics')
   },
 
   forecast: {
@@ -191,7 +211,13 @@ export const api = {
     getHealthScore: () => request<{ success: boolean; healthScore: RetailHealthScoreResult }>('/recommendations/health-score'),
     getDeadStock: () => request<{ success: boolean; deadStock: DeadStockItem[] }>('/recommendations/dead-stock'),
     getReorders: () => request<{ success: boolean; reorders: ReorderRecommendation[] }>('/recommendations/reorders'),
-    getLowStock: () => request<{ success: boolean; alerts: any[] }>('/recommendations/low-stock')
+    getLowStock: () => request<{ success: boolean; alerts: any[] }>('/recommendations/low-stock'),
+    getIntelligenceCharts: () => request<{ success: boolean; charts: IntelligenceChartsData }>('/recommendations/intelligence-charts'),
+    applyDeadStockDiscount: (data: { productIds: number[]; discountPercent: number }) =>
+      request<{ success: boolean; message: string; data: DeadStockDiscountResult }>('/recommendations/apply-dead-stock-discount', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      })
   },
 
   reports: {

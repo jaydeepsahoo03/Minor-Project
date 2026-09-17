@@ -67,4 +67,27 @@ export class RecommendationController {
       res.status(500).json({ success: false, error: error.message });
     }
   };
+
+  applyDeadStockDiscount = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { productIds, discountPercent } = req.body as { productIds: number[]; discountPercent: number };
+      const result = this.recService.applyDeadStockDiscount(productIds, Number(discountPercent));
+      res.json({
+        success: true,
+        message: `Successfully applied ${discountPercent}% discount to ${result.updatedCount} dead stock items.`,
+        data: result
+      });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  };
+
+  getIntelligenceCharts = async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const charts = this.recService.getIntelligenceChartsData();
+      res.json({ success: true, charts });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  };
 }

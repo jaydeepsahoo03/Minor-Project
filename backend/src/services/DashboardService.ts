@@ -49,4 +49,27 @@ export class DashboardService {
       recentSales
     };
   }
+
+  getFastMoving(options: { limit?: number; category?: string; dateRange?: string } = {}) {
+    return this.saleRepo.getFastMovingProducts(options);
+  }
+
+  getSlowMoving(options: { limit?: number; category?: string; dateRange?: string } = {}) {
+    return this.saleRepo.getSlowMovingProducts(options);
+  }
+
+  getAdvancedVisualizations() {
+    return {
+      monthlySalesTrend: this.saleRepo.getMonthlySalesTrend(),
+      revenueByCategory: this.saleRepo.getCategorySales(),
+      inventoryAging: this.saleRepo.getInventoryAgingAnalysis(),
+      stockAvailability: this.saleRepo.getStockAvailabilityStatus(),
+      profitContribution: this.saleRepo.getProfitContributionByProduct(8),
+      topRevenueProducts: this.saleRepo.getTopRevenueProducts(8),
+      inventoryValueDistribution: this.saleRepo.getInventoryValueDistribution(),
+      categoryPerformance: this.saleRepo.getCategoryPerformanceComparison(),
+      seasonalDemand: this.saleRepo.getSeasonalDemandTrend(),
+      productLifecycle: this.saleRepo.getProductLifecycleAnalysis()
+    };
+  }
 }

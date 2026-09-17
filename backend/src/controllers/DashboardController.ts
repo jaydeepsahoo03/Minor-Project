@@ -30,4 +30,41 @@ export class DashboardController {
       res.status(500).json({ success: false, error: error.message });
     }
   };
+
+  getFastMoving = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { limit, category, dateRange } = req.query as { limit?: string; category?: string; dateRange?: string };
+      const products = this.dashboardService.getFastMoving({
+        limit: limit ? parseInt(limit, 10) : 5,
+        category,
+        dateRange
+      });
+      res.json({ success: true, count: products.length, products });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  };
+
+  getSlowMoving = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { limit, category, dateRange } = req.query as { limit?: string; category?: string; dateRange?: string };
+      const products = this.dashboardService.getSlowMoving({
+        limit: limit ? parseInt(limit, 10) : 5,
+        category,
+        dateRange
+      });
+      res.json({ success: true, count: products.length, products });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  };
+
+  getAnalytics = async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const analytics = this.dashboardService.getAdvancedVisualizations();
+      res.json({ success: true, analytics });
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  };
 }

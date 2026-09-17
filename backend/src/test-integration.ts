@@ -146,11 +146,72 @@ async function runTests() {
     assert(salesReport.success === true, 'Sales report endpoint succeeded');
     assert(salesReport.summary.totalSales > 0, `Report total sales: ₹${salesReport.summary.totalSales}`);
 
+    const invReport = await getJson(`${baseUrl}/reports/inventory`, { headers: authHeaders });
+    assert(invReport.success === true, 'Inventory report endpoint succeeded');
+    assert(invReport.summary.totalCostValue > 0, `Total cost valuation: ₹${invReport.summary.totalCostValue}`);
+    assert(invReport.summary.totalRetailValue > 0, `Total retail valuation: ₹${invReport.summary.totalRetailValue}`);
+    assert(Array.isArray(invReport.categoryBreakdown), 'Category valuation breakdown provided');
+
+    const profitReport = await getJson(`${baseUrl}/reports/profit?startDate=2026-01-01&endDate=2026-12-31`, { headers: authHeaders });
+    assert(profitReport.success === true, 'Profitability report endpoint succeeded');
+    assert(profitReport.summary.totalRevenue >= 0, `Total revenue calculated: ₹${profitReport.summary.totalRevenue}`);
+    assert(Array.isArray(profitReport.categorySummary), 'Category profitability summary provided');
+
     const csvRes = await fetch(`${baseUrl}/reports/export-csv?type=sales`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
     const csvText = await csvRes.text();
     assert(csvText.includes('Invoice #'), 'CSV export contains valid headers');
+
+    // 9. Fast-Moving & Slow-Moving Products
+    console.log('\n[9] Testing Fast-Moving & Slow-Moving Analytics...');
+    const fastRes = await getJson(`${baseUrl}/dashboard/fast-moving?limit=10&category=All&dateRange=30days`, { headers: authHeaders });
+    assert(fastRes.success === true, 'Fast-moving products endpoint succeeded');
+    assert(fastRes.products.length > 0, `Fast-moving products returned: ${fastRes.products.length}`);
+
+    const slowRes = await getJson(`${baseUrl}/dashboard/slow-moving?limit=10&category=All&dateRange=30days`, { headers: authHeaders });
+    assert(slowRes.success === true, 'Slow-moving products endpoint succeeded');
+    assert(slowRes.products.length > 0, `Slow-moving products returned: ${slowRes.products.length}`);
+
+    // 10. 10 Visualizations Dashboard Analytics
+    console.log('\n[10] Testing 10 Visualizations Dashboard Analytics...');
+    const analyticsRes = await getJson(`${baseUrl}/dashboard/analytics`, { headers: authHeaders });
+    assert(analyticsRes.success === true, 'Dashboard analytics endpoint succeeded');
+    assert(Array.isArray(analyticsRes.analytics.monthlySalesTrend), '1. Monthly Sales Trend generated');
+    assert(Array.isArray(analyticsRes.analytics.revenueByCategory), '2. Revenue by Category generated');
+    assert(Array.isArray(analyticsRes.analytics.inventoryAging), '3. Inventory Aging Analysis generated');
+    assert(Array.isArray(analyticsRes.analytics.stockAvailability.data), '4. Stock Availability Status generated');
+    assert(Array.isArray(analyticsRes.analytics.profitContribution), '5. Profit Contribution by Product generated');
+    assert(Array.isArray(analyticsRes.analytics.topRevenueProducts), '6. Top Revenue Products generated');
+    assert(Array.isArray(analyticsRes.analytics.inventoryValueDistribution), '7. Inventory Value Distribution generated');
+    assert(Array.isArray(analyticsRes.analytics.categoryPerformance), '8. Category Performance Comparison generated');
+    assert(Array.isArray(analyticsRes.analytics.seasonalDemand), '9. Seasonal Demand Trend generated');
+    assert(Array.isArray(analyticsRes.analytics.productLifecycle), '10. Product Lifecycle Analysis generated');
+
+    // 11. Retail Intelligence Hub Charts
+    console.log('\n[11] Testing Retail Intelligence Hub Charts...');
+    const intelRes = await getJson(`${baseUrl}/recommendations/intelligence-charts`, { headers: authHeaders });
+    assert(intelRes.success === true, 'Intelligence charts endpoint succeeded');
+    assert(Array.isArray(intelRes.charts.salesVelocity.trend), 'Sales Velocity trend generated');
+    assert(Array.isArray(intelRes.charts.inventoryTurns.categoryTurns), 'Inventory Turns category analysis generated');
+    assert(Array.isArray(intelRes.charts.grossMargins.byProduct), 'Gross Margins by product generated');
+    assert(typeof intelRes.charts.availability.availabilityPercentage === 'number', 'Stock Availability % computed');
+
+    // 12. Apply Discount to Dead Stock Action
+    console.log('\n[12] Testing Apply Discount to Dead Stock Action...');
+    const deadItems = recRes.data.deadStock;
+    if (deadItems.length > 0) {
+      const discountItem = deadItems[0];
+      const discountRes = await getJson(`${baseUrl}/recommendations/apply-dead-stock-discount`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ productIds: [discountItem.productId], discountPercent: 25 })
+      });
+      assert(discountRes.success === true, 'Apply dead stock discount succeeded');
+      assert(discountRes.data.updatedCount === 1, '1 item discounted');
+      assert(discountRes.data.discountAmount > 0, `Discount amount logged: ₹${discountRes.data.discountAmount}`);
+      assert(discountRes.data.estimatedRecoveryValue > 0, `Estimated recovery value: ₹${discountRes.data.estimatedRecoveryValue}`);
+    }
 
     console.log(`\n=== RESULTS: ${passed} PASSED, ${failed} FAILED ===\n`);
   } finally {

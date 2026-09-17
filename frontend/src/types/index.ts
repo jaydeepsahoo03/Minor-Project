@@ -186,3 +186,141 @@ export interface RetailHealthScoreResult {
   };
   recommendations: string[];
 }
+
+export interface FastMovingItem {
+  id: number;
+  name: string;
+  sku: string;
+  category: string;
+  stock: number;
+  unitsSold: number;
+  revenue: number;
+  profit: number;
+}
+
+export interface SlowMovingItem {
+  id: number;
+  name: string;
+  sku: string;
+  category: string;
+  stock: number;
+  costPrice: number;
+  sellingPrice: number;
+  unitsSold: number;
+  revenue: number;
+  daysSinceLastSale: number;
+  capitalTiedUp: number;
+}
+
+export interface DashboardAnalytics {
+  monthlySalesTrend: Array<{
+    month: string;
+    monthLabel: string;
+    revenue: number;
+    profit: number;
+    orders: number;
+  }>;
+  revenueByCategory: Array<{
+    category: string;
+    revenue: number;
+    units: number;
+  }>;
+  inventoryAging: Array<{
+    bracket: string;
+    itemCount: number;
+    totalUnits: number;
+    capitalTiedUp: number;
+    percentage: number;
+  }>;
+  stockAvailability: {
+    healthyCount: number;
+    lowStockCount: number;
+    outOfStockCount: number;
+    totalProducts: number;
+    healthyUnits: number;
+    lowStockUnits: number;
+    data: Array<{ name: string; value: number; color: string }>;
+  };
+  profitContribution: Array<{
+    name: string;
+    category: string;
+    grossProfit: number;
+    revenue: number;
+    marginPercent: number;
+  }>;
+  topRevenueProducts: Array<{
+    name: string;
+    category: string;
+    revenue: number;
+    unitsSold: number;
+  }>;
+  inventoryValueDistribution: Array<{
+    category: string;
+    costValue: number;
+    retailValue: number;
+    potentialProfit: number;
+  }>;
+  categoryPerformance: Array<{
+    category: string;
+    revenue: number;
+    unitsSold: number;
+    ordersCount: number;
+    avgOrderValue: number;
+  }>;
+  seasonalDemand: Array<{
+    season: string;
+    demandIndex: number;
+    projectedSales: number;
+    growthRate: number;
+  }>;
+  productLifecycle: Array<{
+    stage: string;
+    count: number;
+    capital: number;
+    description: string;
+    color: string;
+  }>;
+}
+
+export interface IntelligenceChartsData {
+  salesVelocity: {
+    trend: Array<{ date: string; units: number; velocity: number }>;
+    fastestProducts: Array<{ name: string; category: string; units_sold: number; daily_velocity: number }>;
+    categoryVelocity: Array<{ category: string; units_sold: number; daily_velocity: number }>;
+  };
+  inventoryTurns: {
+    overallTurnoverRatio: number;
+    categoryTurns: Array<{ category: string; turnoverRatio: number; annualCOGS: number; currentInventoryCost: number }>;
+    productTurns: Array<{ name: string; category: string; stock: number; cost_price: number; turnover_ratio: number }>;
+  };
+  grossMargins: {
+    byProduct: Array<{ name: string; category: string; revenue: number; gross_profit: number; margin_percent: number }>;
+    byCategory: Array<{ category: string; revenue: number; gross_profit: number; margin_percent: number }>;
+    trend: Array<{ date: string; marginPercent: number; revenue: number; profit: number }>;
+  };
+  availability: {
+    availabilityPercentage: number;
+    healthyCount: number;
+    lowCount: number;
+    outOfStockCount: number;
+    outOfStockItems: Array<{ name: string; category: string; reorderLevel: number; sellingPrice: number; estimatedLostRevenue: number }>;
+    lowStockItems: Array<{ name: string; category: string; stock: number; reorderLevel: number; deficit: number }>;
+  };
+}
+
+export interface DeadStockDiscountResult {
+  updatedCount: number;
+  oldValuation: number;
+  newValuation: number;
+  estimatedRecoveryValue: number;
+  capitalTiedUp: number;
+  discountAmount: number;
+  updatedProducts: Array<{
+    id: number;
+    name: string;
+    stock: number;
+    costPrice: number;
+    oldPrice: number;
+    newPrice: number;
+  }>;
+}

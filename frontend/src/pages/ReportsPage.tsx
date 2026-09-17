@@ -7,12 +7,42 @@ import {
   TrendingUp,
   Package,
   FileSpreadsheet,
-  FileText
+  FileText,
+  RefreshCw,
+  PieChart as PieChartIcon,
+  Percent,
+  Layers
 } from 'lucide-react';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { ChartExportWrapper } from '../components/common/ChartExportWrapper';
 import { api } from '../services/api';
+
+const PIE_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
+
+const customTooltipStyle = {
+  backgroundColor: '#090d16',
+  borderColor: '#334155',
+  borderRadius: '0.75rem',
+  color: '#ffffff',
+  fontSize: '12px',
+  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.6)'
+};
 
 export const ReportsPage: React.FC = () => {
   const [reportType, setReportType] = useState<'sales' | 'inventory' | 'profit'>('sales');
@@ -80,9 +110,9 @@ export const ReportsPage: React.FC = () => {
         <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
           <button
             onClick={() => setReportType('sales')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
               reportType === 'sales'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-bold'
                 : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60'
             }`}
           >
@@ -90,9 +120,9 @@ export const ReportsPage: React.FC = () => {
           </button>
           <button
             onClick={() => setReportType('inventory')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
               reportType === 'inventory'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-bold'
                 : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60'
             }`}
           >
@@ -100,9 +130,9 @@ export const ReportsPage: React.FC = () => {
           </button>
           <button
             onClick={() => setReportType('profit')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+            className={`px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
               reportType === 'profit'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-bold'
                 : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60'
             }`}
           >
@@ -113,17 +143,28 @@ export const ReportsPage: React.FC = () => {
         {/* Date Filter & Export Button */}
         <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
           {reportType !== 'inventory' && (
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value as any)}
-              className="bg-slate-800 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-            >
-              <option value="today">Today</option>
-              <option value="7days">Last 7 Days</option>
-              <option value="30days">Last 30 Days</option>
-              <option value="all">All Historical Time</option>
-            </select>
+            <div className="flex items-center gap-1.5 bg-slate-800 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <select
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value as any)}
+                className="bg-transparent text-slate-200 focus:outline-none cursor-pointer"
+              >
+                <option value="today" className="bg-slate-900">Today</option>
+                <option value="7days" className="bg-slate-900">Last 7 Days</option>
+                <option value="30days" className="bg-slate-900">Last 30 Days</option>
+                <option value="all" className="bg-slate-900">All Historical Time</option>
+              </select>
+            </div>
           )}
+
+          <button
+            onClick={fetchReport}
+            title="Refresh Report"
+            className="p-2 bg-slate-800 border border-slate-700/80 hover:bg-slate-750 text-slate-300 hover:text-emerald-400 rounded-xl transition-colors"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-400' : ''}`} />
+          </button>
 
           <Button
             onClick={handleExportCsv}
@@ -139,7 +180,7 @@ export const ReportsPage: React.FC = () => {
       {loading ? (
         <div className="py-24 text-center text-slate-400 text-sm">
           <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-          Aggregating financial data...
+          Aggregating store financial and inventory data...
         </div>
       ) : (
         <div className="space-y-6">
@@ -174,22 +215,22 @@ export const ReportsPage: React.FC = () => {
               <Card>
                 <span className="text-[10px] font-semibold uppercase text-slate-400">Cost Valuation</span>
                 <h3 className="text-xl font-bold text-white mt-1">₹{reportData.summary.totalCostValue.toLocaleString()}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">Total capital in stock</p>
+                <p className="text-[11px] text-slate-400 mt-1">SUM(stock * cost_price)</p>
               </Card>
               <Card>
-                <span className="text-[10px] font-semibold uppercase text-slate-400">Retail Retail Valuation</span>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Retail Yield Valuation</span>
                 <h3 className="text-xl font-bold text-emerald-400 mt-1">₹{reportData.summary.totalRetailValue.toLocaleString()}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">Projected revenue if sold</p>
+                <p className="text-[11px] text-slate-400 mt-1">SUM(stock * selling_price)</p>
               </Card>
               <Card>
                 <span className="text-[10px] font-semibold uppercase text-slate-400">Potential Gross Profit</span>
                 <h3 className="text-xl font-bold text-blue-400 mt-1">₹{reportData.summary.potentialProfit.toLocaleString()}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">Unrealized retail profit</p>
+                <p className="text-[11px] text-slate-400 mt-1">Unrealized margin: {reportData.summary.unrealizedMarginPercent}%</p>
               </Card>
               <Card>
-                <span className="text-[10px] font-semibold uppercase text-slate-400">Active SKUs</span>
-                <h3 className="text-xl font-bold text-purple-400 mt-1">{reportData.summary.totalSKUs}</h3>
-                <p className="text-[11px] text-slate-400 mt-1">{reportData.summary.totalUnits} total physical items</p>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Active SKUs & Units</span>
+                <h3 className="text-xl font-bold text-purple-400 mt-1">{reportData.summary.totalSKUs} SKUs</h3>
+                <p className="text-[11px] text-slate-400 mt-1">{reportData.summary.totalUnits} physical items in stock</p>
               </Card>
             </div>
           )}
@@ -197,21 +238,108 @@ export const ReportsPage: React.FC = () => {
           {reportType === 'profit' && reportData?.summary && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card>
-                <span className="text-[10px] font-semibold uppercase text-slate-400">Total Revenue</span>
+                <span className="text-[10px] font-semibold uppercase text-slate-400">Total Sales Revenue</span>
                 <h3 className="text-xl font-bold text-white mt-1">₹{reportData.summary.totalRevenue.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">{reportData.summary.totalUnitsSold} items sold</p>
               </Card>
               <Card>
                 <span className="text-[10px] font-semibold uppercase text-slate-400">Cost of Goods (COGS)</span>
                 <h3 className="text-xl font-bold text-slate-300 mt-1">₹{reportData.summary.totalCOGS.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Wholesale replacement cost</p>
               </Card>
               <Card>
                 <span className="text-[10px] font-semibold uppercase text-slate-400">Net Gross Profit</span>
                 <h3 className="text-xl font-bold text-emerald-400 mt-1">₹{reportData.summary.totalGrossProfit.toLocaleString()}</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Revenue minus COGS</p>
               </Card>
               <Card>
                 <span className="text-[10px] font-semibold uppercase text-slate-400">Overall Margin %</span>
                 <h3 className="text-xl font-bold text-purple-400 mt-1">{reportData.summary.overallMarginPercent}%</h3>
+                <p className="text-[11px] text-slate-400 mt-1">Gross Profit / Revenue</p>
               </Card>
+            </div>
+          )}
+
+          {/* Interactive Report Visualizations with ChartExportWrapper */}
+          {reportType === 'inventory' && reportData?.categoryBreakdown && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <ChartExportWrapper
+                title="Category Valuation Breakdown"
+                subtitle="Cost valuation vs. projected retail valuation by category"
+                data={reportData.categoryBreakdown}
+                onRefresh={fetchReport}
+                heightClass="h-64"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.categoryBreakdown} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.6} />
+                    <XAxis dataKey="category" stroke="#94a3b8" fontSize={9} tickLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} tickFormatter={(v) => `₹${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}`} />
+                    <Tooltip contentStyle={customTooltipStyle} formatter={(v: any, name: string) => [`₹${Number(v).toLocaleString()}`, name]} />
+                    <Bar dataKey="costValue" fill="#64748b" radius={[4, 4, 0, 0]} name="Cost Value" />
+                    <Bar dataKey="retailValue" fill="#10b981" radius={[4, 4, 0, 0]} name="Retail Value" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartExportWrapper>
+
+              <ChartExportWrapper
+                title="Department Potential Profit & Margin %"
+                subtitle="Unrealized gross profit contribution per department"
+                data={reportData.categoryBreakdown}
+                onRefresh={fetchReport}
+                heightClass="h-64"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.categoryBreakdown} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.6} />
+                    <XAxis dataKey="category" stroke="#94a3b8" fontSize={9} tickLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} tickFormatter={(v) => `₹${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}`} />
+                    <Tooltip contentStyle={customTooltipStyle} formatter={(v: any, name: string) => [name === 'profit' ? `₹${Number(v).toLocaleString()}` : `${v}%`, name === 'profit' ? 'Potential Profit' : 'Margin %']} />
+                    <Bar dataKey="profit" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Potential Profit" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartExportWrapper>
+            </div>
+          )}
+
+          {reportType === 'profit' && reportData?.categorySummary && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <ChartExportWrapper
+                title="Category Profitability Comparison"
+                subtitle="Gross profit & revenue performance across store departments"
+                data={reportData.categorySummary}
+                onRefresh={fetchReport}
+                heightClass="h-64"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.categorySummary} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.6} />
+                    <XAxis dataKey="category" stroke="#94a3b8" fontSize={9} tickLine={false} />
+                    <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} tickFormatter={(v) => `₹${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}`} />
+                    <Tooltip contentStyle={customTooltipStyle} formatter={(v: any, name: string) => [`₹${Number(v).toLocaleString()}`, name]} />
+                    <Bar dataKey="revenue" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Revenue" />
+                    <Bar dataKey="profit" fill="#10b981" radius={[4, 4, 0, 0]} name="Gross Profit" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartExportWrapper>
+
+              <ChartExportWrapper
+                title="Top Product Profit Contributors"
+                subtitle="Individual SKU gross profit generated in this period"
+                data={reportData.rows.slice(0, 8)}
+                onRefresh={fetchReport}
+                heightClass="h-64"
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.rows.slice(0, 8)} layout="vertical" margin={{ top: 5, right: 15, left: 15, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" opacity={0.6} />
+                    <XAxis type="number" stroke="#94a3b8" fontSize={9} tickLine={false} tickFormatter={(v) => `₹${v}`} />
+                    <YAxis type="category" dataKey="product_name" stroke="#94a3b8" fontSize={9} tickLine={false} width={85} tickFormatter={(n) => n.slice(0, 12) + '..'} />
+                    <Tooltip contentStyle={customTooltipStyle} formatter={(v: any) => [`₹${Number(v).toLocaleString()}`, 'Gross Profit']} />
+                    <Bar dataKey="gross_profit" fill="#8b5cf6" radius={[0, 4, 4, 0]} name="Gross Profit" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartExportWrapper>
             </div>
           )}
 
@@ -271,6 +399,7 @@ export const ReportsPage: React.FC = () => {
                       <th className="pb-3 font-semibold text-right">Selling Price</th>
                       <th className="pb-3 font-semibold text-right">Cost Value</th>
                       <th className="pb-3 font-semibold text-right">Retail Value</th>
+                      <th className="pb-3 font-semibold text-right">Potential Margin</th>
                       <th className="pb-3 font-semibold text-center">Status</th>
                     </tr>
                   </thead>
@@ -285,6 +414,7 @@ export const ReportsPage: React.FC = () => {
                         <td className="py-3 text-right text-slate-200">₹{row.selling_price.toFixed(2)}</td>
                         <td className="py-3 text-right text-slate-300">₹{row.total_cost_value.toFixed(2)}</td>
                         <td className="py-3 text-right font-bold text-emerald-400">₹{row.total_retail_value.toFixed(2)}</td>
+                        <td className="py-3 text-right font-bold text-purple-400">{row.margin_percent}%</td>
                         <td className="py-3 text-center">
                           <Badge variant={row.stock_status === 'HEALTHY' ? 'emerald' : row.stock_status === 'LOW_STOCK' ? 'amber' : 'rose'} size="sm">
                             {row.stock_status}
@@ -302,6 +432,8 @@ export const ReportsPage: React.FC = () => {
                     <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                       <th className="pb-3 font-semibold">Product Name</th>
                       <th className="pb-3 font-semibold">Category</th>
+                      <th className="pb-3 font-semibold text-right">Cost Price</th>
+                      <th className="pb-3 font-semibold text-right">Selling Price</th>
                       <th className="pb-3 font-semibold text-right">Units Sold</th>
                       <th className="pb-3 font-semibold text-right">Revenue</th>
                       <th className="pb-3 font-semibold text-right">COGS</th>
@@ -314,6 +446,8 @@ export const ReportsPage: React.FC = () => {
                       <tr key={row.product_id} className="hover:bg-slate-800/40">
                         <td className="py-3 font-medium text-slate-200 max-w-[220px] truncate">{row.product_name}</td>
                         <td className="py-3 text-slate-400">{row.category}</td>
+                        <td className="py-3 text-right text-slate-400">₹{row.cost_price.toFixed(2)}</td>
+                        <td className="py-3 text-right text-slate-300">₹{row.selling_price.toFixed(2)}</td>
                         <td className="py-3 text-right font-semibold text-slate-300">{row.units_sold}</td>
                         <td className="py-3 text-right font-semibold text-slate-100">₹{row.total_revenue.toFixed(2)}</td>
                         <td className="py-3 text-right text-slate-400">₹{row.total_cogs.toFixed(2)}</td>
