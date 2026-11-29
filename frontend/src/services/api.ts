@@ -50,6 +50,21 @@ export const api = {
         body: JSON.stringify(credentials)
       }),
     me: () => request<{ success: boolean; user: User }>('/auth/me'),
+    updateProfile: (data: { fullName: string; email?: string | null; phone?: string | null; profilePicture?: string | null }) =>
+      request<{ success: boolean; message: string; user: User }>('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      }),
+    forgotPassword: (email: string) =>
+      request<{ success: boolean; message: string; resetToken?: string; resetUrl?: string }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email })
+      }),
+    resetPassword: (data: { token: string; newPassword: string }) =>
+      request<{ success: boolean; message: string }>('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      }),
     logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' })
   },
 
@@ -171,6 +186,27 @@ export const api = {
       const blobUrl = window.URL.createObjectURL(blob);
       window.open(blobUrl, '_blank');
       setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+    },
+    getPublicBill: (token: string) => request<{ success: boolean; sale: Sale }>(`/sales/public/${token}`),
+    getPublicBillPdfUrl: (token: string) => `${BASE_URL}/sales/public/${token}/pdf`,
+    downloadPublicBillPdf: async (token: string, invoiceNumber?: string): Promise<void> => {
+      const response = await fetch(`${BASE_URL}/sales/public/${token}/pdf`, {
+        method: 'GET'
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to download public PDF receipt');
+      }
+
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `Invoice-${invoiceNumber || token}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10000);
     }
   },
 
@@ -227,18 +263,51 @@ export const api = {
       if (endDate) query.append('endDate', endDate);
       return request<{ success: boolean; summary: any; rows: any[] }>(`/reports/sales?${query.toString()}`);
     },
-    getInventory: () => request<{ success: boolean; summary: any; rows: any[] }>('/reports/inventory'),
+    getInventory: () => request<{ success: boolean; summary: any; categoryBreakdown: any[]; rows: any[] }>('/reports/inventory'),
     getProfit: (startDate?: string, endDate?: string) => {
       const query = new URLSearchParams();
       if (startDate) query.append('startDate', startDate);
       if (endDate) query.append('endDate', endDate);
-      return request<{ success: boolean; summary: any; rows: any[] }>(`/reports/profit?${query.toString()}`);
+      return request<{ success: boolean; summary: any; categorySummary: any[]; rows: any[] }>(`/reports/profit?${query.toString()}`);
     },
     getExportCsvUrl: (type: 'sales' | 'inventory' | 'profit', startDate?: string, endDate?: string) => {
+      const token = localStorage.getItem('retailiq_token');
       const query = new URLSearchParams({ type });
       if (startDate) query.append('startDate', startDate);
       if (endDate) query.append('endDate', endDate);
+      if (token) query.append('token', token);
       return `${BASE_URL}/reports/export-csv?${query.toString()}`;
+    },
+    downloadCsv: async (type: 'sales' | 'inventory' | 'profit', startDate?: string, endDate?: string): Promise<void> => {
+      const token = localStorage.getItem('retailiq_token');
+      const query = new URLSearchParams({ type });
+      if (startDate) query.append('startDate', startDate);
+      if (endDate) query.append('endDate', endDate);
+      if (token) query.append('token', token);
+
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`${BASE_URL}/reports/export-csv?${query.toString()}`, {
+        method: 'GET',
+        headers
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to export CSV: ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${type}_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 10000);
     }
   }
 };

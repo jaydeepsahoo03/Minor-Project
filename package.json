@@ -15,7 +15,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:electron": "npm --prefix electron run dev",
     "dev:web": "concurrently -n \"backend,frontend\" -c \"blue,green\" \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev": "concurrently -n \"backend,frontend,electron\" -c \"blue,green,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\" \"wait-on http://localhost:5173 && npm run dev:electron\"",
+    "dev": "concurrently -n \"backend,frontend,electron\" -c \"blue,green,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\" \"wait-on http://localhost:5173 http-get://localhost:4000/api/health && npm run dev:electron\"",
     "build:backend": "npm --prefix backend run build",
     "build:frontend": "npm --prefix frontend run build",
     "build:electron": "npm --prefix electron run build",
@@ -38,5 +38,9 @@
     "sqlite"
   ],
   "author": "RetailIQ Team",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@types/qrcode": "^1.5.6",
+    "qrcode": "^1.5.4"
+  }
 }

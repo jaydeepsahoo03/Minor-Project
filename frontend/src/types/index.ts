@@ -5,6 +5,10 @@ export interface User {
   username: string;
   fullName: string;
   role: UserRole;
+  email?: string | null;
+  phone?: string | null;
+  profilePicture?: string | null;
+  createdAt?: string;
 }
 
 export interface Product {
@@ -64,6 +68,8 @@ export interface Sale {
   payment_method: 'cash' | 'card' | 'upi' | 'other';
   cashier_id?: number | null;
   cashier_name?: string | null;
+  receipt_token?: string | null;
+  receipt_url?: string | null;
   notes?: string | null;
   created_at: string;
   items?: SaleItem[];

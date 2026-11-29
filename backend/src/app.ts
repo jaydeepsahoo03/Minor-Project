@@ -18,7 +18,7 @@ app.use(express.urlencoded({ extended: true }));
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'RetailIQ Backend API',
+    service: 'InsightCart Backend API',
     timestamp: new Date().toISOString()
   });
 });

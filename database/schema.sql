@@ -1,4 +1,4 @@
--- RetailIQ Database Schema (SQLite)
+-- InsightCart Database Schema (SQLite)
 -- Enables PRAGMA foreign_keys = ON;
 
 PRAGMA foreign_keys = ON;
@@ -10,6 +10,11 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     full_name TEXT NOT NULL,
     role TEXT CHECK(role IN ('admin', 'manager', 'cashier')) NOT NULL DEFAULT 'cashier',
+    email TEXT,
+    phone TEXT,
+    profile_picture TEXT,
+    reset_token TEXT,
+    reset_token_expires DATETIME,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -53,6 +58,7 @@ CREATE TABLE IF NOT EXISTS sales (
     total_amount REAL NOT NULL DEFAULT 0,
     payment_method TEXT CHECK(payment_method IN ('cash', 'card', 'upi', 'other')) NOT NULL DEFAULT 'cash',
     cashier_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    receipt_token TEXT UNIQUE,
     notes TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );

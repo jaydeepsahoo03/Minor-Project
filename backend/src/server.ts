@@ -7,8 +7,8 @@ function startServer() {
     initializeDatabase();
 
     const server = app.listen(config.port, () => {
-      console.log(`[RetailIQ Backend] Server running on http://localhost:${config.port}`);
-      console.log(`[RetailIQ Backend] Environment: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`[InsightCart Backend] Server running on http://localhost:${config.port}`);
+      console.log(`[InsightCart Backend] Environment: ${process.env.NODE_ENV || 'development'}`);
     });
 
     process.on('SIGTERM', () => {

@@ -1,9 +1,11 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import { db } from './index';
 import { initializeDatabase } from './init';
+import { NEW_70_SKUS } from './seedNewSkus';
 
 export async function seedDatabase(): Promise<void> {
-  console.log('Starting RetailIQ database initialization & seeding...');
+  console.log('Starting InsightCart database initialization & seeding...');
   initializeDatabase();
 
   // Begin transaction
@@ -30,13 +32,13 @@ export async function seedDatabase(): Promise<void> {
     const cashierPass = bcrypt.hashSync('cashier123', salt);
 
     const insertUser = db.prepare(`
-      INSERT INTO users (username, password_hash, full_name, role)
-      VALUES (?, ?, ?, ?)
+      INSERT INTO users (username, password_hash, full_name, role, email, phone)
+      VALUES (?, ?, ?, ?, ?, ?)
     `);
 
-    insertUser.run('admin', adminPass, 'System Administrator', 'admin');
-    insertUser.run('manager', managerPass, 'Store Operations Manager', 'manager');
-    insertUser.run('cashier', cashierPass, 'Front Desk Cashier', 'cashier');
+    insertUser.run('admin', adminPass, 'System Administrator', 'admin', 'admin@insightcart.local', '+91 98765 43210');
+    insertUser.run('manager', managerPass, 'Store Operations Manager', 'manager', 'manager@insightcart.local', '+91 98765 43211');
+    insertUser.run('cashier', cashierPass, 'Front Desk Cashier', 'cashier', 'cashier@insightcart.local', '+91 98765 43212');
 
     console.log('Inserting sample customers...');
     const insertCustomer = db.prepare(`
@@ -108,6 +110,11 @@ export async function seedDatabase(): Promise<void> {
       { name: 'Activated Carbon Deep Clean Soap 125g', sku: 'PER-SOP-04', barcode: '8905004', category: 'Personal Care', cost: 35.0, price: 65.0, stock: 50, reorder: 20, unit: 'Bar' }
     ];
 
+    // Append 70 New Unique SKUs (27 base + 70 new = 97 total SKUs)
+    NEW_70_SKUS.forEach((item) => {
+      productList.push(item);
+    });
+
     const insertedProducts: Array<{ id: number; name: string; sku: string; cost: number; price: number; stock: number }> = [];
 
     productList.forEach((p) => {
@@ -142,8 +149,8 @@ export async function seedDatabase(): Promise<void> {
     // Fast moving products (IDs ~ 1, 2, 8, 14, 18) sell frequently
     // Dead stock products (IDs 7, 17, 23) get 0 sales in the last 30 days!
     const insertSale = db.prepare(`
-      INSERT INTO sales (invoice_number, customer_id, subtotal, tax_rate, tax_amount, discount_rate, discount_amount, total_amount, payment_method, cashier_id, notes, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO sales (invoice_number, customer_id, subtotal, tax_rate, tax_amount, discount_rate, discount_amount, total_amount, payment_method, cashier_id, receipt_token, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const insertSaleItem = db.prepare(`
@@ -199,6 +206,7 @@ export async function seedDatabase(): Promise<void> {
         const totalAmount = taxableAmount + taxAmount;
 
         const invoiceNumber = `INV-2026-${invoiceCounter++}`;
+        const receiptToken = crypto.randomBytes(16).toString('hex');
         const saleRes = insertSale.run(
           invoiceNumber,
           customerId,
@@ -210,6 +218,7 @@ export async function seedDatabase(): Promise<void> {
           totalAmount,
           payMethod,
           cashierId,
+          receiptToken,
           daysAgo === 0 ? "Today's retail counter checkout" : 'Store POS Sale',
           saleDateStr
         );

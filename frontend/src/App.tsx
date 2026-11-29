@@ -10,6 +10,8 @@ import { InventoryPage } from './pages/InventoryPage';
 import { BillingPosPage } from './pages/BillingPosPage';
 import { RecommendationsPage } from './pages/RecommendationsPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { DigitalBillPage } from './pages/DigitalBillPage';
 
 const ProtectedLayout: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuthStore();
@@ -27,11 +29,11 @@ const ProtectedLayout: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen bg-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-slate-900 text-slate-100 overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Navbar />
-        <main className="flex-1 overflow-y-auto p-8">
+        <main className="flex-1 overflow-y-auto p-6 sm:p-8">
           <Outlet />
         </main>
       </div>
@@ -48,7 +50,11 @@ export const App: React.FC = () => {
 
   return (
     <Routes>
+      {/* Public Routes */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/bill/:token" element={<DigitalBillPage />} />
+
+      {/* Protected Routes */}
       <Route element={<ProtectedLayout />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/billing" element={<BillingPosPage />} />
@@ -56,6 +62,7 @@ export const App: React.FC = () => {
         <Route path="/inventory" element={<InventoryPage />} />
         <Route path="/recommendations" element={<RecommendationsPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

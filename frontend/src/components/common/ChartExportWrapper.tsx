@@ -72,7 +72,7 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
         // Header Title
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        ctx.fillText(`RetailIQ: ${title}`, 20, 30);
+        ctx.fillText(`InsightCart: ${title}`, 20, 30);
 
         // Subtitle & Timestamp
         ctx.fillStyle = '#94a3b8';
@@ -182,7 +182,7 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
         <!DOCTYPE html>
         <html>
           <head>
-            <title>${title} - RetailIQ Report</title>
+            <title>${title} - InsightCart Report</title>
             <style>
               body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; color: #0f172a; margin: 0; }
               .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px; }
@@ -201,9 +201,9 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
             <div class="header">
               <div>
                 <h1 class="title">${title}</h1>
-                <div class="subtitle">${subtitle || 'RetailIQ Store Analytics & Visual Intelligence'} • Generated: ${new Date().toLocaleString()}</div>
+                <div class="subtitle">${subtitle || 'InsightCart Store Analytics & Visual Intelligence'} • Generated: ${new Date().toLocaleString()}</div>
               </div>
-              <div class="badge">RetailIQ Intelligence</div>
+              <div class="badge">InsightCart Intelligence</div>
             </div>
             <div class="chart-container">
               ${svgHtml}
@@ -241,10 +241,10 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
       <div className="flex items-start justify-between gap-4 mb-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-white tracking-tight">{title}</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">{title}</h3>
             {badge}
           </div>
-          {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -256,9 +256,9 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
               onClick={() => onRefresh()}
               disabled={isLoading}
               title="Refresh chart data"
-              className="p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors disabled:opacity-50"
+              className="p-1.5 text-slate-400 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors disabled:opacity-50"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-500' : ''}`} />
             </button>
           )}
 
@@ -267,9 +267,9 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               title="Export Chart"
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors flex items-center gap-1"
+              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors flex items-center gap-1"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <Download className="w-3.5 h-3.5 text-emerald-500" />
             </button>
 
             {menuOpen && (
@@ -278,23 +278,23 @@ export const ChartExportWrapper: React.FC<ChartExportWrapperProps> = ({
                   className="fixed inset-0 z-20"
                   onClick={() => setMenuOpen(false)}
                 />
-                <div className="absolute right-0 top-full mt-1.5 w-44 bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl py-1 z-30 text-xs text-slate-200 divide-y divide-slate-800">
+                <div className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-2xl py-1 z-30 text-xs text-slate-700 dark:text-slate-200 divide-y divide-slate-100 dark:divide-slate-800">
                   <div className="px-3 py-1.5 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
                     Export Visualization
                   </div>
                   <div className="py-1">
                     <button
                       onClick={handleExportPng}
-                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left transition-colors"
+                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors"
                     >
-                      <Image className="w-3.5 h-3.5 text-emerald-400" />
+                      <Image className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Export as PNG</span>
                     </button>
                     <button
                       onClick={handleExportCsv}
-                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-800 text-left transition-colors"
+                      className="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition-colors"
                     >
-                      <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-blue-500" />
                       <span>Export as Excel (CSV)</span>
                     </button>
                     <button

@@ -1,13 +1,14 @@
 import PDFDocument from 'pdfkit';
 import { Sale } from '../types';
+import { config } from '../config';
 
 export class PdfInvoiceService {
-  generateInvoicePdf(sale: Sale, writeStream: NodeJS.WritableStream): void {
+  async generateInvoicePdf(sale: Sale, writeStream: NodeJS.WritableStream): Promise<void> {
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
     doc.pipe(writeStream);
 
     // Primary Colors
-    const primaryColor = '#1e293b';
+    const primaryColor = '#0f172a';
     const secondaryColor = '#475569';
     const accentColor = '#059669'; // Emerald
 
@@ -16,11 +17,11 @@ export class PdfInvoiceService {
       .fillColor(primaryColor)
       .fontSize(22)
       .font('Helvetica-Bold')
-      .text('RetailIQ Store', 40, 40)
+      .text('InsightCart Store', 40, 40)
       .fontSize(10)
       .font('Helvetica')
       .fillColor(secondaryColor)
-      .text('Smart Retail & Inventory Management', 40, 68)
+      .text('Smart Retail & Sales Intelligence System', 40, 68)
       .text('124 Commercial Plaza, Market District', 40, 82)
       .text('GSTIN: 27AABCR1234F1Z8 | Phone: +91 98200 12345', 40, 96);
 
@@ -164,6 +165,7 @@ export class PdfInvoiceService {
     }
 
     // Terms & Footer
+    y = Math.max(y, 620);
     doc
       .fontSize(8)
       .font('Helvetica')
@@ -174,7 +176,7 @@ export class PdfInvoiceService {
       .fontSize(9)
       .font('Helvetica-Bold')
       .fillColor(accentColor)
-      .text('Thank you for shopping with RetailIQ!', 40, y + 42, { align: 'center', width: 515 });
+      .text('Thank you for shopping with InsightCart!', 40, y + 42, { align: 'center', width: 515 });
 
     doc.end();
   }

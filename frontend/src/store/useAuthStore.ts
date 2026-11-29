@@ -10,6 +10,7 @@ interface AuthState {
   login: (credentials: { username: string; password: string }) => Promise<void>;
   logout: () => void;
   checkAuth: () => Promise<void>;
+  updateUser: (user: User) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -17,6 +18,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   token: localStorage.getItem('retailiq_token'),
   isAuthenticated: !!localStorage.getItem('retailiq_token'),
   isLoading: true,
+
+  updateUser: (user: User) => {
+    set({ user });
+  },
 
   login: async (credentials) => {
     set({ isLoading: true });

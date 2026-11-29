@@ -15,7 +15,7 @@ export class SaleController {
   create = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const cashierId = req.user?.id;
-      const sale = this.billingService.createBill({
+      const sale = await this.billingService.createBill({
         ...req.body,
         cashierId
       });
@@ -51,7 +51,7 @@ export class SaleController {
   getById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const id = parseInt(req.params.id, 10);
-      const sale = this.billingService.getSaleById(id);
+      const sale = await this.billingService.getSaleById(id);
       res.json({ success: true, sale });
     } catch (error: any) {
       res.status(404).json({ success: false, error: error.message });
@@ -61,12 +61,36 @@ export class SaleController {
   downloadInvoicePdf = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const id = parseInt(req.params.id, 10);
-      const sale = this.billingService.getSaleById(id);
+      const sale = await this.billingService.getSaleById(id);
 
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="Invoice_${sale.invoice_number}.pdf"`);
 
-      this.pdfService.generateInvoicePdf(sale, res);
+      await this.pdfService.generateInvoicePdf(sale, res);
+    } catch (error: any) {
+      res.status(404).json({ success: false, error: error.message });
+    }
+  };
+
+  getByReceiptToken = async (req: any, res: Response): Promise<void> => {
+    try {
+      const token = req.params.token;
+      const sale = await this.billingService.getSaleByReceiptToken(token);
+      res.json({ success: true, sale });
+    } catch (error: any) {
+      res.status(404).json({ success: false, error: error.message });
+    }
+  };
+
+  downloadPublicInvoicePdf = async (req: any, res: Response): Promise<void> => {
+    try {
+      const token = req.params.token;
+      const sale = await this.billingService.getSaleByReceiptToken(token);
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="Invoice_${sale.invoice_number}.pdf"`);
+
+      await this.pdfService.generateInvoicePdf(sale, res);
     } catch (error: any) {
       res.status(404).json({ success: false, error: error.message });
     }

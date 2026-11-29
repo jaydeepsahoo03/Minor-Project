@@ -14,6 +14,7 @@ export class SaleRepository {
       totalAmount: number;
       paymentMethod: string;
       cashierId?: number | null;
+      receiptToken?: string | null;
       notes?: string | null;
     },
     items: Array<{
@@ -28,8 +29,8 @@ export class SaleRepository {
     const insertSaleStmt = dbInstance.prepare(`
       INSERT INTO sales (
         invoice_number, customer_id, subtotal, tax_rate, tax_amount,
-        discount_rate, discount_amount, total_amount, payment_method, cashier_id, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        discount_rate, discount_amount, total_amount, payment_method, cashier_id, receipt_token, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const saleResult = insertSaleStmt.run(
@@ -43,6 +44,7 @@ export class SaleRepository {
       saleData.totalAmount,
       saleData.paymentMethod,
       saleData.cashierId || null,
+      saleData.receiptToken || null,
       saleData.notes || null
     );
 
@@ -100,6 +102,12 @@ export class SaleRepository {
 
   findByInvoiceNumber(invoiceNumber: string, dbInstance = db): Sale | null {
     const row = dbInstance.prepare('SELECT id FROM sales WHERE invoice_number = ?').get(invoiceNumber) as { id: number } | undefined;
+    if (!row) return null;
+    return this.findById(row.id, dbInstance);
+  }
+
+  findByReceiptToken(token: string, dbInstance = db): Sale | null {
+    const row = dbInstance.prepare('SELECT id FROM sales WHERE receipt_token = ?').get(token) as { id: number } | undefined;
     if (!row) return null;
     return this.findById(row.id, dbInstance);
   }

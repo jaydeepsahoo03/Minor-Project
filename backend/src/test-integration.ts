@@ -3,7 +3,7 @@ import { db } from './db';
 import http from 'http';
 
 async function runTests() {
-  console.log('=== RETAILIQ AUTOMATED INTEGRATION TEST SUITE ===\n');
+  console.log('=== INSIGHTCART AUTOMATED INTEGRATION TEST SUITE ===\n');
 
   // Start in-memory / test server on port 4001
   const server = http.createServer(app);
@@ -55,7 +55,7 @@ async function runTests() {
     console.log('\n[3] Testing Products...');
     const productsRes = await getJson(`${baseUrl}/products`, { headers: authHeaders });
     assert(productsRes.success === true, 'Products endpoint succeeded');
-    assert(productsRes.products.length > 0, `Products returned (${productsRes.products.length} items)`);
+    assert(productsRes.products.length >= 97, `Expanded catalog has all 97 SKUs (${productsRes.products.length} items found)`);
 
     const testProduct = productsRes.products.find((p: any) => p.stock >= 10);
     assert(!!testProduct, `Found test product: "${testProduct?.name}" with stock ${testProduct?.stock}`);
@@ -212,6 +212,50 @@ async function runTests() {
       assert(discountRes.data.discountAmount > 0, `Discount amount logged: ₹${discountRes.data.discountAmount}`);
       assert(discountRes.data.estimatedRecoveryValue > 0, `Estimated recovery value: ₹${discountRes.data.estimatedRecoveryValue}`);
     }
+
+    // 13. Digital Receipt Token & Public Digital Bill Endpoint
+    console.log('\n[13] Testing Digital Receipt & Public Bill Verification...');
+    assert(typeof billRes.sale?.receipt_token === 'string' && billRes.sale.receipt_token.length > 0, 'Receipt token generated for sale');
+
+    const publicBillRes = await getJson(`${baseUrl}/sales/public/${billRes.sale.receipt_token}`);
+    assert(publicBillRes.success === true, 'Public digital bill accessible without login token');
+    assert(publicBillRes.sale.invoice_number === billRes.sale.invoice_number, 'Public bill matches invoice number');
+    assert(publicBillRes.sale.items.length === 1, 'Public bill contains purchase items');
+    assert(publicBillRes.sale.total_amount === billRes.sale.total_amount, 'Public bill amount matches transaction');
+
+    const publicPdfRes = await fetch(`${baseUrl}/sales/public/${billRes.sale.receipt_token}/pdf`);
+    assert(publicPdfRes.status === 200, 'Public bill PDF downloaded without authentication');
+    assert(publicPdfRes.headers.get('content-type') === 'application/pdf', 'Public bill response is application/pdf');
+
+    // 14. Profile Page View and Edit
+    console.log('\n[14] Testing Profile View and Edit APIs...');
+    const profileRes = await getJson(`${baseUrl}/auth/profile`, { headers: authHeaders });
+    assert(profileRes.success === true, 'Profile endpoint returned success');
+    assert(profileRes.user.username === 'admin', 'Profile username is admin');
+    assert(profileRes.user.role === 'admin', 'Profile role is admin');
+
+    const updatedProfileRes = await getJson(`${baseUrl}/auth/profile`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        fullName: 'InsightCart Lead Administrator',
+        phone: '+91 98765 43210',
+        profilePicture: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'
+      })
+    });
+    assert(updatedProfileRes.success === true, 'Profile updated successfully');
+    assert(updatedProfileRes.user?.fullName === 'InsightCart Lead Administrator', 'Updated full name persisted');
+    assert(updatedProfileRes.user?.phone === '+91 98765 43210', 'Updated phone number persisted');
+
+    // 15. Password Recovery / Forgot Password Flow
+    console.log('\n[15] Testing Forgot Password Endpoint...');
+    const forgotRes = await getJson(`${baseUrl}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@insightcart.local' })
+    });
+    assert(forgotRes.success === true, 'Forgot password request accepted');
+    assert(typeof forgotRes.message === 'string', 'Forgot password returned confirmation message');
 
     console.log(`\n=== RESULTS: ${passed} PASSED, ${failed} FAILED ===\n`);
   } finally {

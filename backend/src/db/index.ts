@@ -14,7 +14,8 @@ if (!fs.existsSync(dbDir)) {
 // Instantiate native SQLite synchronous database
 const rawDb = new DatabaseSync(config.dbPath);
 
-// Enable WAL mode and foreign keys for high reliability & speed
+// Enable WAL mode, busy timeout, and foreign keys for high reliability & speed
+rawDb.exec('PRAGMA busy_timeout = 5000;');
 rawDb.exec('PRAGMA foreign_keys = ON;');
 rawDb.exec('PRAGMA journal_mode = WAL;');
 rawDb.exec('PRAGMA synchronous = NORMAL;');

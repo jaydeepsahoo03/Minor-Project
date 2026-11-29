@@ -102,9 +102,9 @@ export class ReportRepository {
 
     const summary = rows.reduce(
       (acc, r) => {
-        acc.totalCostValue += r.total_cost_value;
-        acc.totalRetailValue += r.total_retail_value;
-        acc.totalUnits += r.stock;
+        acc.totalCostValue += (r.total_cost_value || 0);
+        acc.totalRetailValue += (r.total_retail_value || 0);
+        acc.totalUnits += (r.stock || 0);
         if (r.stock_status === 'LOW_STOCK') acc.lowStockItems += 1;
         if (r.stock_status === 'OUT_OF_STOCK') acc.outOfStockItems += 1;
         return acc;
@@ -125,11 +125,11 @@ export class ReportRepository {
       if (!catMap[r.category]) {
         catMap[r.category] = { category: r.category, costValue: 0, retailValue: 0, profit: 0, itemsCount: 0, unitsCount: 0 };
       }
-      catMap[r.category].costValue += r.total_cost_value;
-      catMap[r.category].retailValue += r.total_retail_value;
-      catMap[r.category].profit += r.potential_profit;
+      catMap[r.category].costValue += (r.total_cost_value || 0);
+      catMap[r.category].retailValue += (r.total_retail_value || 0);
+      catMap[r.category].profit += (r.potential_profit || 0);
       catMap[r.category].itemsCount += 1;
-      catMap[r.category].unitsCount += r.stock;
+      catMap[r.category].unitsCount += (r.stock || 0);
     });
 
     const categoryBreakdown = Object.values(catMap).map(c => ({
@@ -211,10 +211,10 @@ export class ReportRepository {
 
     const summary = rows.reduce(
       (acc, r) => {
-        acc.totalRevenue += r.total_revenue;
-        acc.totalCOGS += r.total_cogs;
-        acc.totalGrossProfit += r.gross_profit;
-        acc.totalUnitsSold += r.units_sold;
+        acc.totalRevenue += (r.total_revenue || 0);
+        acc.totalCOGS += (r.total_cogs || 0);
+        acc.totalGrossProfit += (r.gross_profit || 0);
+        acc.totalUnitsSold += (r.units_sold || 0);
         return acc;
       },
       { totalRevenue: 0, totalCOGS: 0, totalGrossProfit: 0, totalUnitsSold: 0 }
@@ -230,10 +230,10 @@ export class ReportRepository {
       if (!catMap[r.category]) {
         catMap[r.category] = { category: r.category, revenue: 0, cogs: 0, profit: 0, units: 0 };
       }
-      catMap[r.category].revenue += r.total_revenue;
-      catMap[r.category].cogs += r.total_cogs;
-      catMap[r.category].profit += r.gross_profit;
-      catMap[r.category].units += r.units_sold;
+      catMap[r.category].revenue += (r.total_revenue || 0);
+      catMap[r.category].cogs += (r.total_cogs || 0);
+      catMap[r.category].profit += (r.gross_profit || 0);
+      catMap[r.category].units += (r.units_sold || 0);
     });
 
     const categorySummary = Object.values(catMap).map(c => ({

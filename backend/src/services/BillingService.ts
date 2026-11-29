@@ -1,8 +1,10 @@
+import crypto from 'crypto';
 import { db } from '../db';
 import { ProductRepository } from '../repositories/ProductRepository';
 import { CustomerRepository } from '../repositories/CustomerRepository';
 import { SaleRepository } from '../repositories/SaleRepository';
 import { InventoryRepository } from '../repositories/InventoryRepository';
+import { config } from '../config';
 import { Sale } from '../types';
 
 export class BillingService {
@@ -18,7 +20,7 @@ export class BillingService {
     this.invRepo = new InventoryRepository();
   }
 
-  createBill(data: {
+  async createBill(data: {
     customerId?: number | null;
     customer?: { name: string; phone?: string | null; email?: string | null } | null;
     items: Array<{ productId: number; quantity: number }>;
@@ -27,11 +29,13 @@ export class BillingService {
     paymentMethod: 'cash' | 'card' | 'upi' | 'other';
     cashierId?: number | null;
     notes?: string | null;
-  }): Sale {
+  }): Promise<Sale> {
     // 1. Validate items and stock before running transaction
     if (!data.items || data.items.length === 0) {
       throw new Error('Cart cannot be empty');
     }
+
+    const receiptToken = crypto.randomBytes(16).toString('hex');
 
     // Execute billing atomically in a SQLite transaction
     const billingTx = db.transaction(() => {
@@ -115,6 +119,7 @@ export class BillingService {
           totalAmount,
           paymentMethod: data.paymentMethod,
           cashierId: data.cashierId,
+          receiptToken,
           notes: data.notes
         },
         validatedItems
@@ -140,14 +145,33 @@ export class BillingService {
       return createdSale;
     });
 
-    return billingTx();
+    const sale = billingTx();
+    const token = sale.receipt_token || receiptToken;
+    const publicUrl = `${config.publicBaseUrl}/bill/${token}`;
+    sale.receipt_token = token;
+    sale.receipt_url = publicUrl;
+    return sale;
   }
 
-  getSaleById(id: number): Sale {
+  async getSaleById(id: number): Promise<Sale> {
     const sale = this.saleRepo.findById(id);
     if (!sale) {
       throw new Error(`Sale with ID ${id} not found`);
     }
+    if (sale.receipt_token) {
+      const publicUrl = `${config.publicBaseUrl}/bill/${sale.receipt_token}`;
+      sale.receipt_url = publicUrl;
+    }
+    return sale;
+  }
+
+  async getSaleByReceiptToken(token: string): Promise<Sale> {
+    const sale = this.saleRepo.findByReceiptToken(token);
+    if (!sale) {
+      throw new Error('Digital bill not found or link has expired');
+    }
+    const publicUrl = `${config.publicBaseUrl}/bill/${sale.receipt_token}`;
+    sale.receipt_url = publicUrl;
     return sale;
   }
 

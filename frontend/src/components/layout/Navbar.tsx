@@ -68,7 +68,7 @@ export const Navbar: React.FC = () => {
   const getPageTitle = () => {
     switch (location.pathname) {
       case '/':
-        return { title: 'Dashboard Overview', desc: 'Real-time sales performance & store KPIs' };
+        return { title: 'Dashboard', desc: 'Real-time sales performance & store KPIs' };
       case '/billing':
         return { title: 'Point of Sale (POS)', desc: 'Fast checkout, inventory deduction & PDF bills' };
       case '/products':
@@ -79,34 +79,36 @@ export const Navbar: React.FC = () => {
         return { title: 'Retail Intelligence Hub', desc: 'Demand forecasting, dead stock & health score' };
       case '/reports':
         return { title: 'Financial & Sales Reports', desc: 'Detailed profit, turnover & CSV export' };
+      case '/profile':
+        return { title: 'User Profile', desc: 'View and manage your account details & preferences' };
       default:
-        return { title: 'RetailIQ', desc: 'Store Management System' };
+        return { title: 'InsightCart', desc: 'Store Management System' };
     }
   };
 
   const { title, desc } = getPageTitle();
 
   return (
-    <header className="h-16 bg-slate-900/60 border-b border-slate-800/80 px-8 flex items-center justify-between backdrop-blur-md sticky top-0 z-30">
+    <header className="h-16 bg-white/80 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-800/80 px-8 flex items-center justify-between backdrop-blur-md sticky top-0 z-30 transition-colors duration-200">
       {/* Title & Subtitle */}
       <div>
-        <h2 className="text-base font-bold text-white tracking-tight">{title}</h2>
-        <p className="text-xs text-slate-400">{desc}</p>
+        <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">{title}</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{desc}</p>
       </div>
 
       {/* Right Side Actions */}
       <div className="flex items-center gap-4">
         {/* System Status */}
-        <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs text-slate-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span className="font-medium">System Active</span>
+        <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 text-xs text-slate-700 dark:text-slate-300">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span className="font-semibold">System Active</span>
         </div>
 
         {/* Low Stock Notifications */}
         <div className="relative" ref={alertMenuRef}>
           <button
             onClick={() => setShowAlertMenu(!showAlertMenu)}
-            className="relative p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
+            className="relative p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
             title="Stock Alerts"
           >
             <Bell className="w-5 h-5" />
@@ -118,12 +120,12 @@ export const Navbar: React.FC = () => {
           </button>
 
           {showAlertMenu && (
-            <div className="absolute right-0 mt-2 w-88 sm:w-96 bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 overflow-hidden">
+            <div className="absolute right-0 mt-2 w-88 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/90 rounded-2xl shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 overflow-hidden">
               {/* Dropdown Header */}
-              <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/40">
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-400" />
-                  <span className="text-xs font-bold text-slate-100">
+                  <AlertTriangle className="w-4 h-4 text-amber-500" />
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                     Low Stock Alerts ({lowStockCount})
                   </span>
                 </div>
@@ -131,17 +133,17 @@ export const Navbar: React.FC = () => {
                   {lowStockCount > 0 && (
                     <button
                       onClick={handleDismissAll}
-                      className="text-[11px] text-slate-400 hover:text-slate-200 transition-colors"
+                      className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
                     >
                       Dismiss All
                     </button>
                   )}
                   <button
                     onClick={() => setShowAlertMenu(false)}
-                    className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                    className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded"
                     title="Close"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

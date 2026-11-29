@@ -30,6 +30,20 @@ async function ensureBackendRunning(): Promise<void> {
     return;
   }
 
+  if (isDev) {
+    console.log('[Electron] Waiting for dev backend server to come online...');
+    for (let i = 0; i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      const ok = await checkServer(`http://localhost:${BACKEND_PORT}/api/health`);
+      if (ok) {
+        console.log('[Electron] Dev backend server is active on port 4000.');
+        return;
+      }
+    }
+    console.warn('[Electron] Backend server not detected on port 4000.');
+    return;
+  }
+
   console.log('[Electron] Starting local backend server process...');
   const backendDir = path.resolve(__dirname, '../../backend');
   const serverScript = path.resolve(backendDir, 'dist/server.js');
@@ -66,7 +80,7 @@ async function createWindow(): Promise<void> {
     minWidth: 1200,
     minHeight: 750,
     backgroundColor: '#0f172a',
-    title: 'RetailIQ – Retail Sales Intelligence System',
+    title: 'InsightCart – Retail Sales Intelligence System',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,

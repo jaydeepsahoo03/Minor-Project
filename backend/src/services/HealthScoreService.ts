@@ -129,7 +129,7 @@ export class HealthScoreService {
     return {
       overallScore,
       grade,
-      summary: `RetailIQ Health Score is ${overallScore}/100 (Grade ${grade}). Store operations are running efficiently with targeted areas for stock optimization.`,
+      summary: `InsightCart Health Score is ${overallScore}/100 (Grade ${grade}). Store operations are running efficiently with targeted areas for stock optimization.`,
       components: {
         salesPerformance: salesComponent,
         inventoryHealth: inventoryComponent,
