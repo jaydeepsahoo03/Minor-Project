@@ -901,17 +901,10 @@ Paper sections: Abstract, Introduction, Related Work, Data Acquisition & Preproc
 System Architecture, Machine Learning, Implementation, Result & Performance,
 Discussion, Conclusion, References (8 citations)
 
-The paper has been enhanced with:
-  - 7 publication-quality figures (300 DPI PNGs in research paper/figures/)
-  - 8 IEEE-format tables covering system comparison, schema, model benchmarks,
-    tech stack, health score rubric, latency benchmarks, dead stock recovery,
-    and operational impact assessment
+
 
 ================================================================================
 END OF DOCUMENT
 ================================================================================
 
-This document was auto-generated from the complete source code analysis of the
-InsightCart project. Every service, algorithm, database table, API endpoint,
-frontend page, type definition, and business formula has been documented from
-the actual codebase — not from assumptions or documentation alone.
+
